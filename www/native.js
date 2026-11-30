@@ -1,5 +1,5 @@
 /* native.js — application Android (APK), sauvegarde / restauration des données, mises à jour */
-const APP_VERSION='2026.11.23.1';
+const APP_VERSION='2026.11.30.1';
 const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const isDesk=()=>/Electron/i.test(navigator.userAgent);
 const capP=n=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n];
