@@ -127,7 +127,7 @@ function formRecu(id){
 }
 let logoTmp=null;
 function formReglages(){
-  const E=ent();logoTmp=E.logo||'';IMG.sig=S.sig;IMG.cachet=S.cachet;
+  const E=ent();logoTmp=E.logo||'';IMG.sig=S.sig;IMG.cachet=S.cachet;IMG.sigcachet=S.sigcachet||'';
   openForm({title:'Mon entreprise & réglages',values:{...E,tauxCAD:S.config.tauxCAD,couleur:E.couleur||'#e2711d'},
     fields:[{type:'html',html:dataBlock()},{type:'html',html:`<div class="f"><span class="lbl">Logo</span><div class="row"><div class="logoprev" id="logoPrev">${logoTmp?`<img src="${logoTmp}" alt="">`:'Aucun'}</div>
       <label class="btn sec small upl">Choisir une image<input type="file" accept="image/*" onchange="chargerLogo(this)"></label>${logoTmp?`<button type="button" class="btn ghost small" onclick="logoTmp='';$('#logoPrev').innerHTML='Aucun'">Retirer</button>`:''}</div></div>`},
@@ -149,10 +149,10 @@ async function chargerLogo(input){const f=input.files[0];if(!f)return;
 const IMG={sig:'',cachet:''};
 function sigBlock(){const one=(k,lab)=>`<div class="sigc"><span class="sm">${lab}${S[k]?' <span class="pst ok">✓ enregistré</span>':''}</span><div class="sigprev" id="prev_${k}">${IMG[k]?`<img src="${IMG[k]}" alt="">`:'Aucune'}</div>
   <div class="row"><label class="btn sec small upl">Choisir<input type="file" accept="image/*" onchange="chargerSig('${k}',this)"></label><button type="button" class="btn ghost small" onclick="IMG['${k}']='';$('#prev_${k}').innerHTML='Aucune'">Retirer</button></div></div>`;
-  return `<div class="f"><span class="lbl">Signature et cachet de l'entreprise</span><div class="sigrow">${one('sig','Ma signature')}${one('cachet','Cachet')}</div>
+  return `<div class="f"><span class="lbl">Signature et cachet de l'entreprise</span><div class="sigrow">${one('sig','Ma signature')}${one('cachet','Cachet')}${one('sigcachet','Signature avec cachet')}</div>
   <div class="note">Photographie ta signature et le cachet sur une feuille blanche, bien éclairée et à plat. Le fond blanc est retiré automatiquement. Enregistrés une seule fois dans l'application : ensuite, il suffit de toucher « ✍️ Signer et cacheter » sur n'importe quel document.</div></div>`}
 async function chargerSig(k,input){const f=input.files[0];input.value='';if(!f)return;
-  try{IMG[k]=await detourer(f,k==='sig'?700:500);$('#prev_'+k).innerHTML=`<img src="${IMG[k]}" alt="">`}catch(e){toast('Image illisible')}}
+  try{IMG[k]=await detourer(f,k==='cachet'?500:700);$('#prev_'+k).innerHTML=`<img src="${IMG[k]}" alt="">`}catch(e){toast('Image illisible')}}
 async function detourer(file,max){
   const url=URL.createObjectURL(file);const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
   let w=img.naturalWidth,h=img.naturalHeight;const r=Math.min(1,1400/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);
@@ -169,7 +169,7 @@ async function detourer(file,max){
   const cw=x1-x0+1,chh=y1-y0+1,s2=Math.min(1,max/Math.max(cw,chh));const out=document.createElement('canvas');out.width=Math.round(cw*s2);out.height=Math.round(chh*s2);
   out.getContext('2d').drawImage(cv,x0,y0,cw,chh,0,0,out.width,out.height);return out.toDataURL('image/png')}
 
-async function saveSigs(){const r=[];for(const k of ['sig','cachet'])if(IMG[k]!==S[k])r.push(await saveImg(k,IMG[k]));if(r.length&&r.every(Boolean))toast('✅ Signature et cachet enregistrés dans l\'application');return r.every(Boolean)}
-function formSig(apres){IMG.sig=S.sig;IMG.cachet=S.cachet;
+async function saveSigs(){const r=[];for(const k of ['sig','cachet','sigcachet'])if((IMG[k]||'')!==(S[k]||''))r.push(await saveImg(k,IMG[k]));if(r.length&&r.every(Boolean))toast('✅ Signature et cachet enregistrés dans l\'application');return r.every(Boolean)}
+function formSig(apres){IMG.sig=S.sig;IMG.cachet=S.cachet;IMG.sigcachet=S.sigcachet||'';
   openForm({title:'Ma signature et mon cachet',fields:[{type:'html',html:sigBlock()}],submit:'Enregistrer',
-    onSave:async()=>{if(!IMG.sig&&!IMG.cachet){toast('Choisis au moins la signature ou le cachet.');return}if(await saveSigs()&&apres)setTimeout(apres,200)}})}
+    onSave:async()=>{if(!IMG.sig&&!IMG.cachet&&!IMG.sigcachet){toast('Choisis au moins une image.');return}if(await saveSigs()&&apres)setTimeout(apres,200)}})}

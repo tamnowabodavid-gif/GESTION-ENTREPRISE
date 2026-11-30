@@ -142,3 +142,17 @@ html[data-theme=dark] .plsvg{background:#fff}
 /* mini-frise d'un chantier */
 .mfr{display:flex;gap:3px;margin-top:8px}.mfr span{flex:1;height:7px;border-radius:4px;background:var(--line,#dde0e4)}
 .mfr .fini{background:var(--ok,#0e8a5f)}.mfr .encours{background:var(--acc)}.mfr .late{background:var(--bad,#b42318)}
+.vph{cursor:pointer;transition:opacity .25s}.vph.vfade{opacity:.35}.vzoom{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.45);color:#fff;font-size:13px;padding:3px 7px;border-radius:10px}
+.vnb{left:auto}.vdots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:4px;pointer-events:none}.vdots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}.vdots i.on{background:#fff}
+.vgal{position:fixed;inset:0;z-index:60;background:#0d0f12;color:#fff;display:flex;flex-direction:column;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+.vgh{display:flex;align-items:center;gap:10px;padding:4px 4px 8px}.vgh b{flex:1;font-size:15px}.vgh span{font-size:13px;opacity:.8}.vgx{background:rgba(255,255,255,.15);border:0;color:#fff;font-size:18px;width:38px;height:38px;border-radius:50%}
+.vgi{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:0}.vgi img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.vga{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.45);border:0;color:#fff;font-size:30px;width:44px;height:56px;border-radius:10px;z-index:1}.vga.l{left:2px}.vga.r{right:2px}
+.vgt{font-size:13.5px;opacity:.9;padding:8px 4px;white-space:pre-line}.vgth{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.vgth img{width:58px;height:58px;object-fit:cover;border-radius:6px;opacity:.5;flex:none;border:2px solid transparent}.vgth img.on{opacity:1;border-color:var(--acc)}
+.sig3{display:grid;gap:6px}
+.b3r{display:flex;gap:8px;overflow-x:auto;margin-top:8px;scroll-snap-type:x mandatory}.b3i{flex:0 0 70%;aspect-ratio:16/10;border-radius:10px;background:center/cover no-repeat var(--bg,#eee);scroll-snap-align:start;cursor:pointer}
+.pfav{display:inline-block;border-radius:50%;background:center/cover no-repeat var(--bg,#eee);flex:none}.pfini{display:inline-flex;align-items:center;justify-content:center;background:var(--acc);color:#fff;font-weight:700}
+.ro button:not(.roOk),.ro input,.ro select,.ro textarea,.ro .click{pointer-events:none}
+.ro .rhead button,.ro .subtabs button,.ro .bnav button,.ro [onclick*="pdf"],.ro [onclick*="viewAsset"],.ro [onclick*="galOpen"],.ro [onclick*="ganttDetail"],.ro .th img{pointer-events:auto}.ro input,.ro select,.ro textarea{opacity:.75}.ro .fab,.ro .delb{display:none!important}
+.xbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.vadm{display:flex;gap:4px;margin-top:6px;border-top:1px solid var(--line,#eee);padding-top:6px}

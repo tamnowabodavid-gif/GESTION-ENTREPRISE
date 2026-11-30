@@ -9,8 +9,8 @@ function vitrineHome(){const V=vitCfg(),E=ent(),pub=vitPublic(),adm=!pub,B=V.blo
   if(!adm&&!V.cover&&!B.length&&!V.slogan)return'';
   const cov=V.cover?`<div class="vcov" style="background-image:url('${imgU(V.cover)}')"><div class="vcov-t"><b>${esc(V.titre||E.nom||'')}</b>${V.slogan||E.slogan?`<span>${esc(V.slogan||E.slogan)}</span>`:''}</div></div>`
     :`<div class="vcov vcov0"><div class="vcov-t"><b>${esc(V.titre||E.nom||'Notre entreprise')}</b><span>${esc(V.slogan||E.slogan||E.activite||'Ajoute une photo de couverture et ton slogan')}</span></div></div>`;
-  const cards=B.map(b=>`<div class="vcard">${b.photos&&b.photos[0]?`<div class="vph" style="background-image:url('${imgU(b.photos[0])}')">${b.photos.length>1?`<span class="vnb">+${b.photos.length-1}</span>`:''}</div>`:''}
-    <div class="vtx">${b.titre?`<b>${esc(b.titre)}</b>`:''}${b.texte?`<p>${esc(b.texte)}</p>`:''}${b.btn&&b.lien?`<a class="btn small" href="${esc(vitLien(b.lien))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(b.btn)}</a>`:''}</div></div>`).join('');
+  const cards=B.map(b=>`<div class="vcard">${b.photos&&b.photos[0]?`<div class="vph" data-b="${b.id}" data-i="0" onclick="vitGalerie('${b.id}',+this.dataset.i)" style="background-image:url('${imgU(b.photos[0])}')">${b.photos.length>1?`<span class="vnb">1 / ${b.photos.length}</span><div class="vdots">${b.photos.slice(0,15).map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}<span class="vzoom">🔍</span></div>`:''}
+    <div class="vtx">${b.titre?`<b>${esc(b.titre)}</b>`:''}${b.texte?`<p>${esc(b.texte)}</p>`:''}${b.btn&&b.lien?`<a class="btn small" href="${esc(vitLien(b.lien))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(b.btn)}</a>`:''}${adm?`<div class="vadm"><button class="btn ghost small" onclick="formVitBloc('${b.id}')">✏️ Modifier</button><button class="btn ghost small" onclick="confirmDel(this,()=>vitSupprimer('${b.id}'),true)">🗑</button></div>`:''}</div></div>`).join('');
   return `<div class="vitrine"><div class="row between" style="margin:4px 0 8px"><div class="secth" style="margin:0">${adm?'Vitrine de l\'entreprise':'À la une'}</div>${adm?`<button class="btn ghost small" onclick="go('vitedit')">✏️ Personnaliser</button>`:''}</div>
     ${cov}${cards?`<div class="vrow">${cards}</div>`:adm?`<div class="card sm mute" style="margin-top:10px">Ajoute des blocs : réalisations en photos, offres du moment, savoir-faire, témoignages, recrutement… Ils s'affichent à l'accueil chez tes clients, employés et partenaires.<br><button class="btn small" style="margin-top:8px" onclick="formVitBloc()">＋ Ajouter un bloc</button></div>`:''}
     <button class="btn sec block" style="margin-top:10px" onclick="go('vitrine')">🏢 Découvrir ${esc(E.nom||'l\'entreprise')}</button>
@@ -21,9 +21,11 @@ function viewVitEdit(){const V=vitCfg();
     <div class="card"><div class="row between"><h3 style="margin:0">Blocs (${V.blocs.length})</h3><button class="btn small" onclick="formVitBloc()">＋ Bloc</button></div><div class="sm mute" style="margin:4px 0 8px">Ils défilent à l'accueil, dans cet ordre.</div>`;
   if(!V.blocs.length)h+=`<div class="empty sm">Idées : « Nos réalisations » (photos de chantiers finis), « Clé en main : de la conception à la remise des clés », « Énergie solaire », « Ils nous font confiance », « Nous recrutons »…</div>`;
   else h+=`<div class="list">${V.blocs.map((b,i)=>`<div class="it"><div class="main click" onclick="formVitBloc('${b.id}')"><div class="t">${b.cache?'🙈 ':''}${esc(b.titre||'(sans titre)')}</div><div class="s">${(b.photos||[]).length} photo(s) · ${b.pour&&b.pour.length?b.pour.map(x=>VCIB[x]).join(', '):'Tout le monde'}</div></div>
-    <div class="amt"><div class="row" style="gap:2px"><button class="btn ghost small" ${i?'':'disabled'} onclick="vitMove(${i},-1)" aria-label="Monter">↑</button><button class="btn ghost small" ${i<V.blocs.length-1?'':'disabled'} onclick="vitMove(${i},1)" aria-label="Descendre">↓</button></div></div></div>`).join('')}</div>`;
+    <div class="amt"><div class="row" style="gap:2px"><button class="btn ghost small" ${i?'':'disabled'} onclick="vitMove(${i},-1)" aria-label="Monter">↑</button><button class="btn ghost small" ${i<V.blocs.length-1?'':'disabled'} onclick="vitMove(${i},1)" aria-label="Descendre">↓</button><button class="btn ghost small" onclick="formVitBloc('${b.id}')" aria-label="Modifier">✏️</button><button class="btn ghost small" onclick="vitMasquer('${b.id}')" aria-label="${b.cache?'Afficher':'Masquer'}">${b.cache?'👁️':'🙈'}</button><button class="btn ghost small delb" onclick="confirmDel(this,()=>vitSupprimer('${b.id}'),true)" aria-label="Supprimer">🗑</button></div></div></div>`).join('')}</div>`;
   return h+`</div><div class="card"><h3>Aperçu</h3>${vitrineHome()}</div>`}
 async function vitSave(v){await saveConfig({entreprise:{...ent(),vitrine:{...vitCfg(),...v}}})}
+async function vitSupprimer(id){const b=vitCfg().blocs.find(x=>x.id===id);await vitSave({blocs:vitCfg().blocs.filter(x=>x.id!==id)});toast(`Bloc « ${b&&b.titre||''} » supprimé`)}
+async function vitMasquer(id){await vitSave({blocs:vitCfg().blocs.map(x=>x.id===id?{...x,cache:!x.cache}:x)});toast('Bloc mis à jour')}
 async function vitMove(i,d){const B=[...vitCfg().blocs],j=i+d;if(j<0||j>=B.length)return;[B[i],B[j]]=[B[j],B[i]];await vitSave({blocs:B})}
 function formVitCouv(){const V=vitCfg();openForm({title:'Couverture de la vitrine',values:{titre:V.titre||ent().nom||'',slogan:V.slogan||ent().slogan||''},fields:[{type:'html',html:photoWidget('vitCov',V.cover?[V.cover]:[],'Photo de couverture (ex. ton plus beau chantier fini)')},{k:'titre',label:'Titre'},{k:'slogan',label:'Slogan',ph:'ex. Bâtir solide, livrer à temps'}],
   onSave:o=>vitSave({cover:(PW.vitCov||[])[0]||null,titre:o.titre,slogan:o.slogan})})}
@@ -60,3 +62,24 @@ function projCharts(ch){const s=stats(ch.id),av=Math.round(s.av),b=s.budget>0?Ma
   return h}
 tGraphes=(f=>function(ch,s){return projCharts(ch)+f(ch,s).replace(ganttHtml(ch.id),'')})(tGraphes);
 {const r=RUBS.find(x=>x.k==='travaux');if(r&&!r.tabs.includes('graphes'))r.tabs.push('graphes')}
+
+/* ---------- photos qui défilent + galerie plein écran ---------- */
+function vitTick(){document.querySelectorAll('.vph[data-b]').forEach(el=>{const b=vitCfg().blocs.find(x=>x.id===el.dataset.b);if(!b||!b.photos||b.photos.length<2)return;
+  const i=(+el.dataset.i+1)%b.photos.length;el.dataset.i=i;el.classList.add('vfade');setTimeout(()=>{el.style.backgroundImage=`url('${imgU(b.photos[i])}')`;el.classList.remove('vfade');const n=el.querySelector('.vnb');if(n)n.textContent=`${i+1} / ${b.photos.length}`;
+    el.querySelectorAll('.vdots i').forEach((d,k)=>d.classList.toggle('on',k===i%15));if(typeof blobFix==='function')blobFix()},250)});
+  /* le carrousel des blocs avance tout seul, sauf si on vient de le toucher */
+  document.querySelectorAll('.vrow').forEach(r=>{if(r._touch&&Date.now()-r._touch<8000)return;const c=r.querySelector('.vcard');if(!c)return;const w=c.offsetWidth+10,max=r.scrollWidth-r.clientWidth;if(max<=4)return;r.scrollTo({left:r.scrollLeft+w>max+4?0:r.scrollLeft+w,behavior:'smooth'})})}
+setInterval(()=>{if(document.querySelector('.vph[data-b]')&&!document.querySelector('.vgal'))vitTick()},3500);
+document.addEventListener('touchstart',e=>{const r=e.target.closest&&e.target.closest('.vrow');if(r)r._touch=Date.now()},{passive:true});
+document.addEventListener('mousedown',e=>{const r=e.target.closest&&e.target.closest('.vrow');if(r)r._touch=Date.now()});
+let VG=null;
+function vitGalerie(bid,i){const b=vitCfg().blocs.find(x=>x.id===bid);if(!b||!(b.photos||[]).length)return;VG={b,i:i||0};
+  $('#modalRoot').innerHTML=`<div class="vgal"><div class="vgh"><b>${esc(b.titre||'')}</b><span id="vgN"></span><button class="vgx" onclick="VG=null;closeForm()" aria-label="Fermer">✕</button></div>
+    <div class="vgi" id="vgI"><button class="vga l" onclick="vgGo(-1)" aria-label="Précédente">‹</button><img id="vgImg" alt=""><button class="vga r" onclick="vgGo(1)" aria-label="Suivante">›</button></div>
+    ${b.texte?`<div class="vgt">${esc(b.texte)}</div>`:''}<div class="vgth" id="vgTh">${b.photos.map((p,k)=>`<img src="${imgU(p)}" data-k="${k}" onclick="vgGo(${k}-VG.i)" alt="">`).join('')}</div>
+    ${b.btn&&b.lien?`<a class="btn block" href="${esc(vitLien(b.lien))}" target="_blank" rel="noopener" style="margin-top:10px;text-decoration:none">${esc(b.btn)}</a>`:''}</div>`;
+  const z=$('#vgI');let x0=null;z.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});z.addEventListener('touchend',e=>{if(x0==null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40)vgGo(d<0?1:-1);x0=null});
+  vgGo(0)}
+function vgGo(d){if(!VG)return;const n=VG.b.photos.length;VG.i=(VG.i+d+n)%n;const im=$('#vgImg');if(im)im.src=imgU(VG.b.photos[VG.i]);const c=$('#vgN');if(c)c.textContent=`${VG.i+1} / ${n}`;
+  document.querySelectorAll('#vgTh img').forEach(t=>t.classList.toggle('on',+t.dataset.k===VG.i));const on=document.querySelector('#vgTh img.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});if(typeof blobFix==='function')blobFix()}
+document.addEventListener('keydown',e=>{if(!VG)return;if(e.key==='ArrowRight')vgGo(1);if(e.key==='ArrowLeft')vgGo(-1);if(e.key==='Escape'){VG=null;closeForm()}});

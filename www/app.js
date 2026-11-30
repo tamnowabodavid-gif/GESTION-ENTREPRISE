@@ -56,11 +56,11 @@ const CIMENTS=CATALOGUE[0].a.filter(a=>a[0].startsWith('cim-'));
 
 /* ---------- données ---------- */
 const byC=(c,cid)=>S[c].filter(x=>x.chantierId===cid);
-const etapesOf=cid=>byC('etapes',cid).sort((a,b)=>num(a.ordre)-num(b.ordre));
+let etapesOf=cid=>byC('etapes',cid).sort((a,b)=>num(a.ordre)-num(b.ordre));
 const totA=a=>num(a.quantite)*num(a.prixUnit);
 const totL=ls=>sum(ls||[],x=>num(x.qte)*num(x.pu));
-function persistLocal(){try{const o={};COLLS.forEach(c=>o[c]=S[c]);o.config=S.config;o.prixOv=S.prixOv;o.artOv=S.artOv;o.sig=S.sig;o.cachet=S.cachet;localStorage.setItem('chantierpro2',JSON.stringify(o))}catch(e){}}
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem('chantierpro2')||'null');if(d){COLLS.forEach(c=>S[c]=d[c]||[]);if(d.config)S.config=d.config;if(d.prixOv)S.prixOv=d.prixOv;if(d.artOv)S.artOv=d.artOv;S.sig=d.sig||'';S.cachet=d.cachet||''}}catch(e){}}
+function persistLocal(){try{const o={};COLLS.forEach(c=>o[c]=S[c]);o.config=S.config;o.prixOv=S.prixOv;o.artOv=S.artOv;o.sig=S.sig;o.cachet=S.cachet;o.sigcachet=S.sigcachet||'';localStorage.setItem('chantierpro2',JSON.stringify(o))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem('chantierpro2')||'null');if(d){COLLS.forEach(c=>S[c]=d[c]||[]);if(d.config)S.config=d.config;if(d.prixOv)S.prixOv=d.prixOv;if(d.artOv)S.artOv=d.artOv;S.sig=d.sig||'';S.cachet=d.cachet||'';S.sigcachet=d.sigcachet||''}}catch(e){}}
 function upsertLocal(c,rec){const a=S[c],i=a.findIndex(x=>x.id===rec.id);if(i>=0)a[i]=rec;else a.push(rec)}
 let rq=false;function scheduleRender(){if(rq)return;rq=true;requestAnimationFrame(()=>{rq=false;render()})}
 async function save(c,obj){
@@ -79,8 +79,8 @@ async function saveConfig(cfg){S.config={...S.config,...cfg};scheduleRender();
   if(mode==='db'){try{await db.doc('config/app').set(S.config)}catch(e){toast(errMsg(e))}}else persistLocal()}
 /* signature et cachet : enregistrés une fois (fichier image dans l'appli + copie sur l'appareil), réutilisés à chaque signature */
 const SIGLS='chantierpro_sig';let sigIds={};
-function sigCache(){try{const c=JSON.parse(localStorage.getItem(SIGLS)||'{}');['sig','cachet'].forEach(k=>{if(c[k]&&!S[k]){S[k]=c[k].d;sigIds[k]=c[k].id}})}catch(e){}}
-function sigCacheSet(){try{localStorage.setItem(SIGLS,JSON.stringify({sig:{id:sigIds.sig||'',d:S.sig},cachet:{id:sigIds.cachet||'',d:S.cachet}}))}catch(e){}}
+function sigCache(){try{const c=JSON.parse(localStorage.getItem(SIGLS)||'{}');['sig','cachet','sigcachet'].forEach(k=>{if(c[k]&&!S[k]){S[k]=c[k].d;sigIds[k]=c[k].id}})}catch(e){}}
+function sigCacheSet(){try{localStorage.setItem(SIGLS,JSON.stringify({sig:{id:sigIds.sig||'',d:S.sig},cachet:{id:sigIds.cachet||'',d:S.cachet},sigcachet:{id:sigIds.sigcachet||'',d:S.sigcachet||''}}))}catch(e){}}
 const blobToUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
 async function sigLoad(k,id){if(!id){if(sigIds[k]){S[k]='';sigIds[k]='';sigCacheSet()}return}if(id===sigIds[k]&&S[k])return;
   try{const r=await fetch('/_blob/'+id);if(!r.ok)throw 0;S[k]=await blobToUrl(await r.blob());sigIds[k]=id;sigCacheSet()}catch(e){}}
@@ -104,7 +104,7 @@ async function init(){
   const ready=()=>{if(mode==='loading')mode='db'};
   COLLS.forEach(c=>db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));ready();if(!s.metadata.fromCache)done(c);scheduleRender()},e=>{done(c);toast('Synchronisation interrompue ('+e.code+')')}));
   db.doc('config/app').onSnapshot(s=>{if(s.exists)S.config={...S.config,...s.data()};ready();if(!s.metadata.fromCache)done('cfg');scheduleRender()},()=>done('cfg'));
-  sigCache();db.doc('config/sigs').onSnapshot(x=>{if(x.metadata&&x.metadata.hasPendingWrites)return;const v=x.exists?x.data():{};['sig','cachet'].forEach(k=>sigLoad(k,v[k]))},()=>{});
+  sigCache();db.doc('config/sigs').onSnapshot(x=>{if(x.metadata&&x.metadata.hasPendingWrites)return;const v=x.exists?x.data():{};['sig','cachet','sigcachet'].forEach(k=>sigLoad(k,v[k]))},()=>{});
   db.doc('config/prix').onSnapshot(s=>{S.prixOv=s.exists?(s.data().p||{}):{};S.artOv=s.exists?(s.data().o||{}):{};ready();if(!s.metadata.fromCache)done('prix');scheduleRender()},()=>done('prix'));
 }
 
