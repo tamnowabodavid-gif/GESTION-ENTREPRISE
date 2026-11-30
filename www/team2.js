@@ -38,7 +38,7 @@ const tdb2=teamDb;teamDb=function(){const R=tdb2();if(TEAM.admin)return R;const 
     if(c==='livrables')L.push(C.where('uid','==',u));
     if(c==='docsprj'&&(me.chantiers||[]).length)L.push(C.where('cat','==','vue3d').where('chantierId','in',(me.chantiers||[]).slice(0,30)));
     return L};
-  const ecr=me.ecrit||ECRIT_DEF[me.role]||[],FIN={devis:['envoye','accepte'],factures:['emise']};
+  const ecr=me.ecrit||ECRIT_DEF[me.role]||[],FIN={devis:['envoye','accepte'],factures:['emise']},chs=(me.chantiers||[]).slice(0,30);
   return{...R,collection(c){if(FIN[c]&&!ecr.includes('devisEdit')&&(me.colls||[]).includes(c)){const C=FS.collection(c);return{doc:id=>C.doc(id),onSnapshot:cb=>mergeSnap(chs.map(cid=>C.where('chantierId','==',cid).where('statut','in',FIN[c])),cb)}}
     const b=R.collection(c),L=extra(c);if(!L.length)return b;const C=FS.collection(c);return{doc:id=>C.doc(id),onSnapshot:cb=>mergeSnap([b,...L],cb)}}}};
 /* ---------- donner un accès à un intervenant (client, fournisseur, magasinier…) ---------- */
@@ -52,12 +52,16 @@ acSave=async function(uid){const nom=$('#acN').value.trim(),role=$('#acR').value
   const d={nom,role,employeId,interv,chantiers,groups,colls:gColls(groups),...(window.__acEcrit||{}),maj:Date.now()};window.__acEcrit=null;const btn=$('#acOk');btn.disabled=true;
   try{if(uid){await TEAM.fs.doc('users/'+uid).set({...d,ids:ids(uid)},{merge:true});closeForm();toast('Accès mis à jour.');lecSig='';return}
     const tel=normTel($('#acT').value),code=$('#acK').value.trim();if(tel.length<9){toast('Numéro de téléphone incomplet.');btn.disabled=false;return}if(!/^\d{6}$/.test(code)){toast('Le code doit faire 6 chiffres.');btn.disabled=false;return}
-    const ex=await TEAM.fs.doc('logins/'+tel).get();if(ex.exists){const o=TEAM.users.find(x=>x.uid===ex.data().uid);if(o&&o.actif!==false){toast('Ce numéro a déjà un accès : utilise « Nouveau code ».');btn.disabled=false;return}}
+    const ex=await TEAM.fs.doc('logins/'+tel).get();if(ex.exists){const o=TEAM.users.find(x=>x.uid===ex.data().uid);if(o&&o.actif!==false){const keep={role,groups,chantiers,interv,employeId,ecrit:(window.__acEcrit||{}).ecrit};btn.disabled=false;
+      if(confirm(`Ce numéro a déjà un compte : ${o.nom} (${(ROLES[o.role]||{}).l||o.role}).\n\nUne même personne garde un seul compte et un seul code. Modifier son accès existant avec ces nouveaux réglages ?`)){closeForm();formAcces(o.uid);setTimeout(()=>{$('#acR').value=keep.role;acRole();
+        document.querySelectorAll('.acG').forEach(x=>x.checked=keep.groups.includes(x.value));document.querySelectorAll('.acC').forEach(x=>{if(keep.chantiers.includes(x.value))x.checked=true});
+        if(keep.ecrit)document.querySelectorAll('.acW').forEach(x=>x.checked=keep.ecrit.includes(x.value));const s=$('#acI');if(s&&keep.interv[0])s.value=keep.interv[0];if(keep.employeId&&$('#acE'))$('#acE').value=keep.employeId;
+        toast('Vérifie puis touche « Enregistrer » : son code ne change pas.')},120)}return}}
     const r=await creerCompte(tel,code);await TEAM.fs.doc('users/'+r.uid).set({...d,ids:ids(r.uid),tel,alias:r.alias,actif:true,cree:Date.now()});await TEAM.fs.doc('logins/'+tel).set({email:r.alias,uid:r.uid});
     if(ivId){const i=S.intervenants.find(x=>x.id===ivId);if(i)await save('intervenants',{...i,uid:r.uid,acces:true})}
     lecSig='';montrerCode(nom,tel,code)}catch(e){toast(fbErr(e));btn.disabled=false}};
 const nc2=nouveauCode;nouveauCode=async function(uid){await nc2(uid);setTimeout(async()=>{const old=TEAM.users.find(x=>x.uid===uid),nu=old&&old.remplacePar;if(nu){try{await TEAM.fs.doc('users/'+nu).set({ids:[nu,...(old.ids||[]).filter(x=>x!==uid)]},{merge:true})}catch(e){}lecSig=''}},3000)};
-if(typeof intAppli==='function')intAppli=function(id){const i=S.intervenants.find(x=>x.id===id);if(!i)return;if(!TEAM.admin){toast("Seul le gérant donne les accès.");return}closeForm();formAcces();setTimeout(()=>{const s=$('#acI');if(s){s.value=id;acPickI()}},60)};
+if(typeof intAppli==='function')intAppli=function(id){const i=S.intervenants.find(x=>x.id===id);if(!i)return;if(!TEAM.admin){toast("Seul le gérant donne les accès.");return}closeForm();const ex=i.tel&&(TEAM.users||[]).find(u=>u.actif!==false&&!u.remplacePar&&normTel(u.tel)===normTel(i.tel));if(ex){formAcces(ex.uid);setTimeout(()=>{const s=$('#acI');if(s){s.value=id;acPickI()}toast(`${ex.nom} a déjà un compte : on modifie son accès, son code reste le même.`)},80);return}formAcces();setTimeout(()=>{const s=$('#acI');if(s){s.value=id;acPickI()}},60)};
 /* ---------- accueil des fournisseurs : demandes de prix et commandes ---------- */
 const rdT2=render;render=function(){rdT2.apply(this,arguments);try{if(!TEAM.on||TEAM.admin||ui.view!=='home')return;const me=TEAM.me||{},iv=me.interv||[];if(!iv.length)return;const app=$('#app');if(!app||app.querySelector('.fcard'))return;
   const D=S.dprix.filter(d=>(d.fourns||[]).some(f=>iv.includes(f))&&d.statut!=='annulee'),B=S.bons.filter(b=>iv.includes(b.fournId)&&(b.statut||'emis')!=='annule');if(!D.length&&!B.length)return;

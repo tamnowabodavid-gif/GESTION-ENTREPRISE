@@ -55,10 +55,10 @@ function formTache(id,eid){const t=id?S.taches.find(x=>x.id===id):null,P=S.emplo
   if(!P.length){toast("Ajoute d'abord une personne.");return}
   openForm({title:t?'Modifier la tâche':'Nouvelle tâche à forfait',values:t||{employeId:eid||P[0].id,qte:1,unite:'forfait',statut:'prevue',chantierId:ui.cid||((S.employes.find(e=>e.id===(eid||P[0].id))||{}).chantierId)},
     fields:[{k:'employeId',label:'Personne',type:'select',opts:P.map(e=>[e.id,e.nom+' – '+(e.metier||'')])},{k:'chantierId',label:'Projet',type:'select',opts:[['bureau','🏢 '+lieuNom('bureau')],...S.chantiers.map(c=>[c.id,c.nom])]},
-      {k:'libelle',label:'Travail confié',req:true,ph:'ex. Coffrage des poteaux RDC, plans APD, note de calcul'},{k:'qte',label:'Quantité',type:'number'},{k:'unite',label:'Unité',ph:'m², ml, forfait…'},{k:'pu',label:'Prix unitaire (FCFA)',type:'number',req:true},{k:'tInfo',type:'info'},
-      {k:'statut',label:'État',type:'select',opts:[['prevue','Confiée, en cours'],['recue','Terminée et réceptionnée (payable)']]},{k:'dateRecue',label:'Réceptionnée le',type:'date'}],
+      {k:'libelle',label:'Nom de la tâche',req:true,ph:'ex. Couper un arbre, creuser un trou, coffrage des poteaux'},{k:'horsProjet',label:'Tâche hors du projet (non prévue au devis)',type:'checkbox'},{k:'car',label:'Caractéristiques (ce qu\'il faut faire, dimensions, conditions)',type:'textarea'},{k:'debut',label:'Date de début',type:'date'},{k:'finPrevue',label:'Date de fin prévue',type:'date'},{k:'qte',label:'Quantité',type:'number'},{k:'unite',label:'Unité',ph:'m², ml, forfait…'},{k:'pu',label:'Prix unitaire (FCFA)',type:'number',req:true},{k:'tInfo',type:'info'},
+      {k:'statut',label:'État',type:'select',opts:[['prevue','Confiée, en cours'],['faite','Terminée (déclarée par la personne)'],['recue','Terminée et réceptionnée (payable)']]},{k:'dateRecue',label:'Réceptionnée le',type:'date'}],
     onInput:(f,o)=>{f.querySelector('#tInfo').innerHTML=`<span class="sm">Montant : <b>${F(num(o.qte||1)*num(o.pu))}</b></span>`},
-    onSave:o=>save('taches',{...(t||{}),...o,montant:num(o.qte||1)*num(o.pu),dateRecue:o.statut==='recue'?(o.dateRecue||today()):''}),onDelete:t?()=>del('taches',t.id):null})}
+    onSave:async o=>{const id=await save('taches',{...(t||{}),...o,montant:num(o.qte||1)*num(o.pu),dateRecue:o.statut==='recue'?(o.dateRecue||today()):''});if(!t&&typeof tacheNotif==='function')tacheNotif(id)},onDelete:t?()=>del('taches',t.id):null})}
 /* ---------- calcul de la paie ---------- */
 const IRB=[[2e6,.10],[3e6,.15],[5e6,.25],[Infinity,.35]];
 function irppAn(r){let i=0,a=0;for(const[s,t]of IRB){if(r>a)i+=(Math.min(r,s)-a)*t;a=s}return Math.max(0,i)}
