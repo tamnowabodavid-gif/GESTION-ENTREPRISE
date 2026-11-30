@@ -13,6 +13,9 @@ service cloud.firestore {
     function lecteur() { return active() && request.auth.uid in resource.data.get('lecteurs', []); }
     function seuls(champs) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(champs); }
     function devisEdit() { return active() && 'devisEdit' in me().get('ecrit', []); }
+    // droits détaillés : ajouter (créer) et modifier/supprimer, cochés séparément par le gérant
+    function canA(c) { return active() && c in me().get('collsA', me().get('collsW', me().colls)); }
+    function canM(c) { return active() && c in me().get('collsM', me().get('collsW', me().colls)); }
 
     match /users/{uid} {
       allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
@@ -60,8 +63,11 @@ service cloud.firestore {
     match /messages/{id} {
       allow read, write: if isAdmin();
       allow read: if active() && (resource.data.chantierId == '_general' || lecteur() || (can('messages') && onCh(resource.data.chantierId)));
+      // qui peut écrire : au gérant en privé (msgG), dans la discussion de l'entreprise (msgE), dans celle du projet (msgP)
       allow create: if active() && request.resource.data.uid == request.auth.uid
-                    && (request.resource.data.chantierId in ['_general', '_dm'] || (can('messages') && onCh(request.resource.data.chantierId)));
+                    && ((request.resource.data.chantierId == '_general' && me().get('msgE', true) == true)
+                     || (request.resource.data.chantierId == '_dm' && me().get('msgG', true) == true)
+                     || (can('messages') && onCh(request.resource.data.chantierId) && me().get('msgP', true) == true));
       allow update, delete: if active() && resource.data.uid == request.auth.uid;
     }
     // demandes de prix : le fournisseur répond (prix ou fichier), sans rien modifier d'autre
@@ -75,6 +81,19 @@ service cloud.firestore {
       allow read, write: if isAdmin();
       allow read: if lecteur() || (can('bons') && onCh(resource.data.chantierId));
       allow update: if (lecteur() && seuls(['fConf', 'fLiv', 'livraisonDate', 'factureF', 'maj', 'lecteurs'])) || (canW('bons') && onCh(resource.data.chantierId));
+    }
+    // tâches confiées : la personne voit les siennes et peut seulement les déclarer terminées
+    match /taches/{id} {
+      allow read, write: if isAdmin();
+      allow read: if active() && resource.data.employeId == myEmp();
+      allow update: if active() && resource.data.employeId == myEmp() && request.resource.data.statut == 'faite' && seuls(['statut', 'dateFaite', 'maj']);
+    }
+    // emplacement de pointage : enregistré une seule fois sur place par une personne autorisée ; ensuite seul le gérant le change
+    match /chpos/{id} {
+      allow read, write: if isAdmin();
+      allow read: if active() && onCh(id);
+      allow create: if active() && onCh(id) && me().get('posOk', false) == true && request.resource.data.chantierId == id
+                    && request.resource.data.uid == request.auth.uid;
     }
     match /intervenants/{id} {
       allow read, write: if isAdmin();
@@ -111,9 +130,14 @@ service cloud.firestore {
       allow read: if coll in ['etapes', 'journal', 'historique', 'pieces', 'rapports', 'demandes',
                               'achats', 'mouvements', 'stockcfg', 'contrats', 'recus']
                   && can(coll) && onCh(resource.data.chantierId);
-      allow create, update: if coll in ['etapes', 'journal', 'historique', 'pieces', 'rapports', 'demandes',
-                                        'achats', 'mouvements', 'stockcfg']
-                  && canW(coll) && onCh(request.resource.data.chantierId);
+      allow create: if coll in ['etapes', 'journal', 'historique', 'pieces', 'rapports', 'demandes',
+                                'achats', 'mouvements', 'stockcfg']
+                  && canA(coll) && onCh(request.resource.data.chantierId);
+      allow update: if coll in ['etapes', 'journal', 'historique', 'pieces', 'rapports', 'demandes',
+                                'achats', 'mouvements', 'stockcfg']
+                  && canM(coll) && onCh(request.resource.data.chantierId) && onCh(resource.data.chantierId);
+      allow delete: if coll in ['etapes', 'journal', 'pieces', 'rapports', 'demandes', 'achats', 'mouvements', 'stockcfg']
+                  && canM(coll) && onCh(resource.data.chantierId);
       allow create: if coll == 'historique' && active() && onCh(request.resource.data.chantierId);
     }
   }
