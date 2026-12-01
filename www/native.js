@@ -1,5 +1,5 @@
 /* native.js — application Android (APK), sauvegarde / restauration des données, mises à jour */
-const APP_VERSION='2026.12.01.1';
+const APP_VERSION='2026.12.01.2';
 /* NATIF : version de la partie installée (modules du téléphone, programme Windows). Une mise à jour avec un NATIF plus grand demande une réinstallation ; sinon elle s'applique à chaud. */
 const NATIF=3;
 const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
