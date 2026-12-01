@@ -13,14 +13,26 @@
   "build": {
     "appId": "com.kleintech.gestion",
     "productName": "GESTION D’ENTREPRISE",
-    "files": ["main.js", "www/**/*"],
-    "directories": { "output": "dist" },
-    "win": { "target": ["nsis"] },
+    "files": [
+      "main.js",
+      "www/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     }
+  },
+  "dependencies": {
+    "adm-zip": "0.5.16"
   }
 }
