@@ -6,7 +6,7 @@ const pL=(x1,y1,x2,y2,c='#555',w=1,da)=>`<line x1="${x1.toFixed(1)}" y1="${y1.to
 const pR=(x,y,w,h,f,s='#555',sw=1,o='')=>`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0,w).toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" fill="${f}" stroke="${s}" stroke-width="${sw}" ${o}/>`;
 function pCotH(x1,x2,y,t,up=1){const c=PL_C.cote;return pL(x1,y,x2,y,c,.7)+pL(x1,y-4,x1,y+4,c,.7)+pL(x2,y-4,x2,y+4,c,.7)+pT((x1+x2)/2,y+(up?-3:11),t,{s:9,c:'#333'})}
 function pCotV(y1,y2,x,t,left=1){const c=PL_C.cote;return pL(x,y1,x,y2,c,.7)+pL(x-4,y1,x+4,y1,c,.7)+pL(x-4,y2,x+4,y2,c,.7)+pT(x+(left?-4:11),(y1+y2)/2,t,{s:9,c:'#333',r:-90})}
-const pSVG=(w,h,body,title)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="max-width:100%;height:auto;background:#fff;font-family:Helvetica,Arial,sans-serif">${title?pT(w/2,18,title,{s:13,b:1}):''}${body}</svg>`;
+const pSVG=(w,h,body,title)=>typeof plSheet==='function'?plSheet(w,h,body,title):`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="max-width:100%;height:auto;background:#fff;font-family:Helvetica,Arial,sans-serif">${title?pT(w/2,18,title,{s:13,b:1}):''}${body}</svg>`;
 const cm=x=>N(x*100,0);
 /* barres d'un élément : code combiné (4HA12+2HA10) ou n × HA d */
 function plBars(code,n,d){const A=code?armParse(code):[];const L=A.length?A:[{n:num(n),d:num(d)}];const out=[];L.forEach(x=>{for(let i=0;i<x.n;i++)out.push(x.d)});return out.sort((a,b)=>b-a)}

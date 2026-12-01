@@ -9,14 +9,16 @@ const hm2=iso=>iso?new Date(iso).toLocaleTimeString('fr-FR',{hour:'2-digit',minu
 const minDed=p=>typeof ptDeduit==='function'?(ptDeduit(p).min||0):0;
 function espFour(){if(!espTeam()||TEAM.admin)return false;const me=TEAM.me||{};return me.role==='fournisseur'||(me.interv||[]).some(id=>((S.intervenants||[]).find(i=>i.id===id)||{}).fonction==='four')}
 function viewEspace(){const eid=espEmpId(),four=espFour();let tabs=[];
-  if(eid)tabs.push(['temps','🗓 Feuille de temps'],['taches','🛠 Tâches'],['fiches','💵 Fiches de paie'],['revenus','📈 Revenus']);
-  if(four)tabs.unshift(['dprix','📨 Demandes de prix'],['bons','🧾 Bons de commande'],['docs','📎 Mes documents']);
+  /* la feuille de temps et les revenus suivent le pointage ; un fournisseur n'a ni pointage, ni paie */
+  const gerant=!espTeam()||TEAM.admin,ptOk=gerant||(typeof ptActif==='function'?ptActif():true);
+  if(eid&&(gerant||!four)){if(ptOk)tabs.push(['temps','🗓 Feuille de temps']);tabs.push(['taches','🛠 Tâches'],['fiches','💵 Fiches de paie']);if(ptOk)tabs.push(['revenus','📈 Revenus'])}
+  if(four)tabs.unshift(['dprix','📨 Demandes de prix'],['bons','🧾 Bons de commande'],['factures','🧾 Mes factures'],['docs','📎 Mes documents']);
   if(espTeam()&&!TEAM.admin)tabs.push(['paie','💳 Mes infos de paiement']);
   if(!tabs.length)return `<div class="card empty">Ton compte n'est pas encore relié à la liste du personnel. Le gérant doit le relier dans Équipe & accès.</div>`;
   if(!tabs.find(t=>t[0]===ui.espTab))ui.espTab=tabs[0][0];
   const e=eid&&S.employes.find(x=>x.id===eid);let h=e&&(!espTeam()||TEAM.admin)?`<div class="card"><b>${esc(e.nom)}</b><div class="sm mute">${esc(e.metier||'')} · ${esc(lieuNom(e.chantierId||'bureau'))}</div></div>`:'';
   h+=`<div class="seg esps" style="margin-bottom:12px;flex-wrap:wrap">${tabs.map(([k,l])=>`<button class="${ui.espTab===k?'on':''}" onclick="ui.espTab='${k}';render()">${l}</button>`).join('')}</div>`;
-  const f={temps:espTemps,taches:espTaches,fiches:espFiches,revenus:espRevenus,dprix:espDP,bons:espBons,docs:espDocs,paie:()=>typeof payMoiHtml==='function'?payMoiHtml():''}[ui.espTab];
+  const f={factures:espFactures,temps:espTemps,taches:espTaches,fiches:espFiches,revenus:espRevenus,dprix:espDP,bons:espBons,docs:espDocs,paie:()=>typeof payMoiHtml==='function'?payMoiHtml():''}[ui.espTab];
   return h+(f?f(e):'')}
 /* ---------- feuille de temps ---------- */
 function semPts(eid,l){const fin=addDays(l,6);return S.pointages.filter(p=>p.employeId===eid&&p.date>=l&&p.date<=fin).sort((a,b)=>(a.debut||'').localeCompare(b.debut||''))}
@@ -77,7 +79,14 @@ function espBons(){const iv=mesIv();if(!iv.length)return pasRelie;const B=S.bons
     return `<div class="card"><div class="row between"><div><b>${esc(b.numero)}</b> · ${F(totL(b.lignes))}<div class="sm mute">${dfr(b.date)} · ${st}</div>${b.factureF?`<div class="sm">🧾 Facture ${F(b.factureF.montant)} · ${typeof payeTxt==='function'?payeTxt(b):''}</div>`:''}</div></div>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sec small" onclick="dlLibre2(()=>pdfBon('${b.id}'))">📄 Télécharger (PDF)</button>
       ${b.statut!=='livre'&&!b.fConf?`<button class="btn small" onclick="bcConfirmer('${b.id}')">✅ Confirmer la commande</button>`:''}${b.statut!=='livre'&&b.fConf&&!b.fLiv?`<button class="btn small" onclick="bcLivrer('${b.id}')">🚚 J'ai livré (photos)</button>`:''}
-      ${b.fLiv||b.statut==='livre'?`<button class="btn ${b.factureF?'sec':''} small" onclick="bcFacture('${b.id}')">🧾 ${b.factureF?'Modifier ma facture':'Déposer ma facture'}</button>`:''}</div></div>`}).join('')}
+      <button class="btn ${b.factureF?'sec':''} small" onclick="bcFacture('${b.id}')">🧾 ${b.factureF?'Modifier ma facture':'Déposer ma facture'}</button></div></div>`}).join('')}
+/* factures du fournisseur : déposées dès la réception du bon de commande, consultées par le gérant dans le bon */
+function espFactures(){const iv=mesIv();if(!iv.length)return pasRelie;const B=S.bons.filter(b=>iv.includes(b.fournId)&&(b.statut||'emis')!=='annule').sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const avec=B.filter(b=>b.factureF),sans=B.filter(b=>!b.factureF);
+  let h=`<div class="note" style="margin-bottom:10px">Dès que vous avez établi la facture d'un bon de commande, déposez-la ici (photo ou PDF). Le gérant la reçoit dans le bon et la règle selon les conditions convenues.</div>`;
+  if(sans.length)h+=`<div class="card"><h3 style="margin-top:0">À facturer</h3><div class="list">${sans.map(b=>`<div class="it"><div class="main"><div class="t">${esc(b.numero)}</div><div class="s">${dfr(b.date)} · ${F(totL(b.lignes))}</div></div><button class="btn small" onclick="bcFacture('${b.id}')">🧾 Déposer la facture</button></div>`).join('')}</div></div>`;
+  h+=`<div class="card"><h3 style="margin-top:0">Factures envoyées</h3>${avec.length?avec.map(b=>{const ff=b.factureF;return `<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row between"><div><b>${ff.numero?'N° '+esc(ff.numero):'Facture'}</b> · bon ${esc(b.numero)}<div class="sm mute">${dfr(ff.date)} · ${F(num(ff.montant))} · ${typeof payeTxt==='function'?payeTxt(b):''}</div></div><button class="btn ghost small" onclick="bcFacture('${b.id}')">✏️</button></div>${typeof fichHtml==='function'?fichHtml(ff.fichiers):''}</div>`}).join(''):'<div class="sm mute">Aucune facture envoyée pour l\'instant.</div>'}</div>`;
+  return B.length?h:`<div class="card empty">Aucun bon de commande pour l'instant : vos factures se déposent à partir d'un bon reçu.</div>`}
 function espDocs(){const iv=mesIv(),f=iv[0];if(!f)return pasRelie;const fh=L=>typeof fichHtml==='function'?fichHtml(L):'';let h='';
   S.dprix.filter(d=>((d.reponses||{})[f]||{}).fichiers&&d.reponses[f].fichiers.length).forEach(d=>h+=`<div class="card"><b>📨 Réponse à ${esc(d.numero)}</b><div class="sm mute">${dfr(d.reponses[f].date)}</div>${fh(d.reponses[f].fichiers)}</div>`);
   S.bons.filter(b=>iv.includes(b.fournId)).forEach(b=>{if(b.fLiv&&((b.fLiv.recu||[]).length||(b.fLiv.preuve||[]).length))h+=`<div class="card"><b>🚚 Livraison du bon ${esc(b.numero)}</b><div class="sm mute">${dfr(b.fLiv.date)}</div>${fh([...(b.fLiv.recu||[]),...(b.fLiv.preuve||[])])}</div>`;

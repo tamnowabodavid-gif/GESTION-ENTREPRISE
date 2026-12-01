@@ -90,7 +90,7 @@ function ficheCalc(e,d1,d2,x={}){const P=PR(),pts=S.pointages.filter(p=>p.employ
 /* ---------- vue Personnel & paie ---------- */
 function viewRH(){const t=ui.rhTab||'pointage';const tabs=[['pointage','⏱️ Pointage'],['presences','📅 Présences'],['fiches','🧾 Fiches de paie'],['taches','🔨 Tâches'],['personnel','👷 Personnel']];
   let h=`<div class="seg subtabs">${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" onclick="ui.rhTab='${k}';render()">${l}</button>`).join('')}</div>`;
-  return h+({pointage:viewPointage,presences:rhPresences,fiches:rhFiches,taches:rhTaches,personnel:rhPersonnel}[t])()}
+  const V={pointage:viewPointage,presences:rhPresences,fiches:rhFiches,taches:rhTaches,personnel:rhPersonnel};return h+(V[t]||V.fiches)()}
 function rhPersonnel(){const L=[...S.employes].sort((a,b)=>(a.actif===false)-(b.actif===false)||(a.nom||'').localeCompare(b.nom||''));
   let h=`<div class="row between" style="margin-bottom:10px"><div class="sm mute">${L.filter(e=>e.actif!==false).length} actif(s) · ${L.filter(e=>e.cnps||e.statut==='salarie').length} déclaré(s) CNPS</div><div class="row" style="gap:6px"><button class="btn sec small" onclick="formReglPaie()">⚙︎ Réglages</button><button class="btn small" onclick="formEmploye(null,'bureau')">+ Personne</button></div></div>`;
   if(!L.length)return h+`<div class="card empty">Ajoute ton personnel : ouvriers, salariés du bureau et prestataires (architectes, ingénieurs).</div>`;

@@ -10,8 +10,11 @@ async function msgA(i,o){const c=fournConv(i);return save('messages',{conv:c.con
 async function msgDe(i,o){const c=fournConv(i);return save('messages',{conv:c.conv,chantierId:'_dm',membres:c.membres,date:today(),ts:Date.now(),uid:'four:'+i.id,auteur:i.nom,...o})}
 async function msgEquipe(cid,texte,o={}){/* magasinier, chef de chantier, fil du chantier */
   const I=(S.intervenants||[]).filter(i=>i.chantierId===cid&&i.actif!==false&&['mag','chef'].includes(i.fonction));
-  for(const i of I)await save('messages',{conv:'int:'+i.id,chantierId:'_dm',membres:['gerant',i.id],texte,date:today(),ts:Date.now(),uid:'systeme',auteur:'Approvisionnement',...o});
-  await save('messages',{chantierId:cid,texte,date:today(),ts:Date.now(),uid:'systeme',auteur:'Approvisionnement',...o})}
+  /* un membre (fournisseur, magasinier…) signe de son propre compte ; le fil du chantier seulement s'il y a accès */
+  const mb=typeof TEAM!=='undefined'&&TEAM.on&&!TEAM.admin,me=mb?(TEAM.me||{}):null,u=mb?teamUid():'systeme',aut=mb?(me.nom||'Approvisionnement'):'Approvisionnement';
+  for(const i of I){try{await save('messages',{conv:'int:'+i.id,chantierId:'_dm',membres:['gerant',i.id],texte,date:today(),ts:Date.now(),uid:u,auteur:aut,...o})}catch(e){}}
+  if(mb&&!((me.chantiers||[]).includes(cid)&&(me.colls||[]).includes('messages')&&me.msgP!==false))return;
+  try{await save('messages',{chantierId:cid,texte,date:today(),ts:Date.now(),uid:u,auteur:aut,...o})}catch(e){}}
 
 /* ---------- 1. demande de prix ---------- */
 function dpLigne(l={}){return `<div class="dpl"><input data-d="designation" list="dpArt" value="${esc(l.designation||'')}" placeholder="Article" oninput="dpUnite(this)"><input data-d="qte" inputmode="decimal" value="${esc(l.qte??'')}" placeholder="Qté"><input data-d="unite" value="${esc(l.unite||'')}" placeholder="Unité"><button type="button" class="btn ghost small" onclick="this.parentNode.remove()">×</button></div>`}

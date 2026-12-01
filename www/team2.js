@@ -74,15 +74,23 @@ if(typeof msgDe==='function'){const md2=msgDe;msgDe=function(i,o){return TEAM.ad
 const BLOBS={},BLOBQ={};
 window.teamUpload=async function(blob,o={}){const type=o.type||blob.type||'image/jpeg';let d;
   if(type.startsWith('image/')){let r=await compressImage(blob,1280,0.7);d=await blobToUrl(r.blob||r);if(d.length>900000){r=await compressImage(blob,960,0.55);d=await blobToUrl(r.blob||r)}}
-  else{if(blob.size>700000)throw{code:'fichier-trop-lourd'};d=await blobToUrl(blob)}
-  const id=uid();await TEAM.fs.doc('blobs/'+id).set({d,type,uid:teamUid(),cree:Date.now()});BLOBS[id]=d;return{id}};
-function blobGet(id){if(BLOBS[id]||BLOBQ[id]||!TEAM.fs)return;BLOBQ[id]=TEAM.fs.doc('blobs/'+id).get().then(s=>{if(s.exists){BLOBS[id]=s.data().d;blobFix()}}).catch(()=>{})}
+  else{if(blob.size>15000000)throw{code:'fichier-trop-lourd'};d=await blobToUrl(blob)}
+  const id=uid(),me=teamUid(),now=Date.now(),T=800000;
+  if(d.length<=T)await TEAM.fs.doc('blobs/'+id).set({d,type,uid:me,cree:now});
+  else{/* gros fichier (plans PDF…) : découpé en morceaux de moins de 1 Mo, recollés à l'ouverture */
+    const n=Math.ceil(d.length/T);for(let k=0;k<n;k++)await TEAM.fs.doc('blobs/'+id+'_p'+k).set({d:d.slice(k*T,(k+1)*T),part:k,uid:me,cree:now});
+    await TEAM.fs.doc('blobs/'+id).set({parts:n,type,taille:blob.size,uid:me,cree:now})}
+  BLOBS[id]=d;return{id}};
+function blobGet(id){if(BLOBS[id])return Promise.resolve(BLOBS[id]);if(BLOBQ[id])return BLOBQ[id];if(!TEAM.fs)return Promise.resolve(null);
+  BLOBQ[id]=TEAM.fs.doc('blobs/'+id).get().then(async s=>{if(!s.exists)return null;const o=s.data();let d=o.d;
+    if(!d&&o.parts){const P=await Promise.all([...Array(o.parts)].map((_,k)=>TEAM.fs.doc('blobs/'+id+'_p'+k).get()));d=P.map(x=>x.exists?x.data().d||'':'').join('')}
+    if(d){BLOBS[id]=d;blobFix()}return d||null}).catch(()=>null);return BLOBQ[id]}
 const blobId=s=>{const m=String(s||'').match(/_blob\/([^'")?&\s]+)/);return m?decodeURIComponent(m[1]):null};
 let bfq=false;function blobFix(){if(bfq)return;bfq=true;requestAnimationFrame(()=>{bfq=false;
   document.querySelectorAll('img[src*="_blob/"]').forEach(el=>{const id=blobId(el.getAttribute('src'));if(!id)return;if(BLOBS[id])el.src=BLOBS[id];else blobGet(id)});
   document.querySelectorAll('[style*="_blob/"]').forEach(el=>{const id=blobId(el.getAttribute('style'));if(!id)return;if(BLOBS[id])el.style.backgroundImage=`url("${BLOBS[id]}")`;else blobGet(id)})})}
 new MutationObserver(()=>blobFix()).observe(document.body,{childList:true,subtree:true});
-viewAsset=function(id,type){const d=BLOBS[id];if(!d){blobGet(id);toast('Chargement…');return}
+viewAsset=async function(id,type){let d=BLOBS[id];if(!d){toast('Chargement…');d=await blobGet(id);if(!d){delete BLOBQ[id];toast("Fichier introuvable ou pas encore envoyé. Réessaie dans un instant.");return}}
   if(type==='application/pdf'){fetch(d).then(r=>r.blob()).then(b=>downloads.save({filename:'document.pdf',data:b})).catch(()=>toast("Impossible d'ouvrir le PDF"));return}
   $('#viewerRoot').innerHTML=`<div class="viewer" onclick="this.remove()"><img src="${d}" alt=""><div class="sm" style="color:#fff;margin-top:10px">Toucher pour fermer</div></div>`};
 /* ---------- Android : contrôle de présence même téléphone en poche ---------- */

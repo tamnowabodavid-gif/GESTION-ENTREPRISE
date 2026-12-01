@@ -172,18 +172,24 @@ const tdA2=teamDb;teamDb=function(){const R0=tdA2();let R=R0;
   if(!TEAM.admin){const chs=((TEAM.me||{}).chantiers||[]).slice(0,30);R={...R0,collection(c){if(c==='taches'){const C=TEAM.fs.collection('taches'),e=(TEAM.me||{}).employeId;return{doc:id=>C.doc(id),onSnapshot:(cb,er)=>e?C.where('employeId','==',e).onSnapshot(cb,er):(setTimeout(()=>cb({docs:[],metadata:{fromCache:false,hasPendingWrites:false}}),0),()=>{})}}
     if(c!=='chpos')return R0.collection(c);const C=TEAM.fs.collection('chpos');
     return{doc:id=>C.doc(id),onSnapshot:(cb,er)=>chs.length?C.where('chantierId','in',chs).onSnapshot(cb,er):(setTimeout(()=>cb({docs:[],metadata:{fromCache:false,hasPendingWrites:false}}),0),()=>{})}}}}
+  try{sigInstall()}catch(e){}
   try{rolesSync();const me=TEAM.me;if(me&&!TEAM.admin&&!me.droits){const dr=deriveDroits(me),c=champsDroits(dr,userMsg(me));Object.assign(me,{groups:c.groups,ecrit:c.ecrit,dl:null})}}catch(e){}return R};
 allowedTabs=function(){const me=TEAM.me||{},t=[].concat(...(me.groups||[]).map(k=>(GROUPS[k]||{t:[]}).t));if(me.employeId&&ptActif(me)&&!t.includes('pointage'))t.push('pointage');return [...new Set(t)]};
 /* ajouter sans modifier, ou modifier sans ajouter */
 const vcA2=viewChantier;viewChantier=function(ch){const h=vcA2(ch);if(!TEAM.on||TEAM.admin)return h;const k=tabItem(ui.tab);if(!k||k==='messages'||k==='apercu')return h;
   const f=droitDe(k);if(!f.includes('v'))return h;const a=f.includes('a'),m=f.includes('m');if(a&&!m)return `<div class="rom">${h}</div>`;if(m&&!a)return `<div class="roa">${h}</div>`;return h};
-{const rd=render;render=function(){const r=rd.apply(this,arguments);try{document.querySelectorAll('.roa button').forEach(b=>{if(/^\s*(＋|\+)/.test(b.textContent))b.style.display='none'})}catch(e){}return r}}
+{const rd=render;render=function(){const r=rd.apply(this,arguments);try{document.querySelectorAll('.roa button').forEach(b=>{if(/^\s*(＋|\+)/.test(b.textContent))b.style.display='none'})}catch(e){}
+  /* lecture seule : on masque les boutons d'action (qui ne feraient rien) ; navigation, PDF et ouverture des fichiers restent */
+  try{if(TEAM.on&&!TEAM.admin)document.querySelectorAll('.ro button:not(.roOk)').forEach(b=>{const oc=b.getAttribute('onclick')||'';
+    if(b.closest('.rhead,.subtabs,.bnav,.tabs')||/pdf|xls|docx|word|export|viewAsset|galOpen|ganttDetail|imprim|telech|apercu|voir|ouvrir/i.test(oc)||/PDF|Excel|Word|Télécharger|Voir|Ouvrir|Aperçu/.test(b.textContent))return;b.style.display='none'})}catch(e){}return r}}
+/* seul le gérant modifie la fiche du chantier */
+{const fc=formChantier;formChantier=function(id){if(typeof TEAM!=='undefined'&&TEAM.on&&!TEAM.admin){toast('Seul le gérant peut modifier la fiche du chantier.');return}return fc.apply(this,arguments)}}
 /* téléchargements */
 function dlOk(){if(!TEAM.on||TEAM.admin||window.__dlLibre)return true;const me=TEAM.me||{};if(!me.droits)return true;if(ui.view!=='chantier')return true;const k=tabItem(ui.tab);if(!k)return true;
   return droitDe(k).includes('t')||(k==='devis'&&droitDe('devisEdit').includes('v'))}
 async function dlLibre(fn){window.__dlLibre=true;try{await fn()}finally{setTimeout(()=>{window.__dlLibre=false},500)}}
 {const sp=savePdf;savePdf=async function(doc,fn){if(!dlOk()){$('#modalRoot').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeForm()"><div class="modal"><h2>🔒 Téléchargement non autorisé</h2><div class="note">Tu peux consulter cette rubrique dans l'application, mais le gérant n'a pas autorisé le téléchargement de ses documents.</div><button class="btn block" style="margin-top:10px" onclick="closeForm()">Compris</button></div></div>`;return}
-  return sp.apply(this,arguments)}}
+  const r=await sp.apply(this,arguments);if(TEAM.on&&!TEAM.admin)document.querySelectorAll('#modalRoot .sig3,#modalRoot #pdfSign').forEach(x=>{const l=x.previousElementSibling;if(l&&/Ajouter au document/.test(l.textContent))l.remove();x.remove()});return r}}
 /* discussions */
 function msgOk(t){if(!TEAM.on||TEAM.admin)return true;const me=TEAM.me||{};if(t==='g')return me.msgG!==false;if(t==='e')return me.msgE!==false;
   if(me.msgP!==undefined&&me.msgP!==null)return !!me.msgP;return (me.ecrit||[]).includes('messages')||(me.groups||[]).includes('messages')}
@@ -197,10 +203,13 @@ const NOWR='<div class="note" style="margin:8px 0">🔒 Lecture seule : le géra
 if(typeof msgEquipe==='function'){const me2=msgEquipe;msgEquipe=async function(){try{return await me2.apply(this,arguments)}catch(e){if(TEAM.admin)throw e}}}
 /* accueil du membre : pointage seulement pour un poste qui pointe ; accès à son espace */
 {const he=homeEquipe;homeEquipe=function(){rolesSync();let h=he();const me=TEAM.me||{};if(!ptActif(me))h=h.replace(/<button class="btn block" style="margin-bottom:12px;padding:16px;font-size:17px" onclick="[^"]*">[\s\S]*?<\/button>/,'').replace(/<div class="alert" style="margin-bottom:12px">⏱️[\s\S]*?<\/div>/,'');
-  const B=[];if(me.employeId)B.push(`<button class="actb" onclick="ui.espTab='temps';ui.espEmp=null;go('espace')"><span class="ai">🗓</span><b>Ma feuille de temps</b><small>Jours, heures de début et de fin</small></button>`,`<button class="actb" onclick="ui.espTab='fiches';ui.espEmp=null;go('espace')"><span class="ai">💵</span><b>Mes fiches de paie</b><small>Toutes mes paies</small></button>`,`<button class="actb" onclick="ui.espTab='revenus';ui.espEmp=null;go('espace')"><span class="ai">📈</span><b>Mes revenus</b><small>Ce que j'ai gagné chaque semaine</small></button>`);
-  if(me.role==='fournisseur'||(me.interv||[]).some(id=>((S.intervenants||[]).find(i=>i.id===id)||{}).fonction==='four'))B.unshift(`<button class="actb" onclick="ui.espTab='dprix';go('espace')"><span class="ai">🏪</span><b>Mon espace fournisseur</b><small>Demandes de prix, bons, factures</small></button>`);
+  const B=[],four=me.role==='fournisseur'||(me.interv||[]).some(id=>((S.intervenants||[]).find(i=>i.id===id)||{}).fonction==='four'),pt=ptActif(me);
+  if(me.employeId&&!four){if(pt)B.push(`<button class="actb" onclick="ui.espTab='temps';ui.espEmp=null;go('espace')"><span class="ai">🗓</span><b>Ma feuille de temps</b><small>Jours, heures de début et de fin</small></button>`);
+    B.push(`<button class="actb" onclick="ui.espTab='fiches';ui.espEmp=null;go('espace')"><span class="ai">💵</span><b>Mes fiches de paie</b><small>Toutes mes paies</small></button>`);
+    if(pt)B.push(`<button class="actb" onclick="ui.espTab='revenus';ui.espEmp=null;go('espace')"><span class="ai">📈</span><b>Mes revenus</b><small>Ce que j'ai gagné chaque semaine</small></button>`)}
+  if(four)B.unshift(`<button class="actb" onclick="ui.espTab='dprix';go('espace')"><span class="ai">🏪</span><b>Mon espace fournisseur</b><small>Demandes de prix, bons, factures</small></button>`);
   if(B.length)h=h.replace('<div class="secth">Mes chantiers</div>',`<div class="actgrid" style="margin-bottom:12px">${B.join('')}</div><div class="secth">Mes chantiers</div>`);return h}}
-{const mi=menuItems;menuItems=function(){const T=mi();if(isTeamUser()){const me=TEAM.me||{},L=[];if(me.employeId)L.push({ic:'🗓',l:'Feuille de temps et paie',f:"ui.espTab='temps';ui.espEmp=null;go('espace')",on:ui.view==='espace'});
+{const mi=menuItems;menuItems=function(){const T=mi();if(isTeamUser()){const me=TEAM.me||{},L=[];if(me.employeId&&me.role!=='fournisseur')L.push({ic:'🗓',l:ptActif(me)?'Feuille de temps et paie':'Fiches de paie et tâches',f:"ui.espTab='"+(ptActif(me)?'temps':'fiches')+"';ui.espEmp=null;go('espace')",on:ui.view==='espace'});
     if(me.role==='fournisseur')L.push({ic:'🏪',l:'Espace fournisseur',f:"ui.espTab='dprix';go('espace')",on:ui.view==='espace'});if(L.length)T.splice(1,0,['Mon espace',L])}return T}}
 const stA2=document.createElement('style');stA2.textContent=`.acm{max-width:560px}.drg{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0}
 .drr{display:grid;grid-template-columns:1fr repeat(4,44px);align-items:center;gap:2px;padding:6px 8px;border-top:1px solid var(--line);font-size:13.5px}.drr:first-child{border-top:0}
@@ -209,3 +218,16 @@ const stA2=document.createElement('style');stA2.textContent=`.acm{max-width:560p
 .drcat{background:var(--bg);font-weight:700;font-size:12px;padding:5px 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
 .drm .drr{grid-template-columns:1fr 90px 80px}.drm .drr>label{gap:4px;align-items:center;font-size:13px}
 .rom .it.click,.rom .click:not(.roOk){pointer-events:none}.rom .delb,.rom [onclick*="confirmDel"]{display:none!important}.roa .fab{display:none!important}`;document.head.appendChild(stA2);
+
+/* ---------- signature, cachet, signature + cachet : un document chacun dans le cloud (limite de 1 Mo par document) ---------- */
+function sigReduire(d){return new Promise(res=>{if(!d||d.length<900000)return res(d);const im=new Image();im.onload=()=>{let w=im.width,h=im.height,out=d,k=0;
+  while(out.length>=900000&&k<6){w=Math.round(w*0.8);h=Math.round(h*0.8);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);out=c.toDataURL('image/png');k++}res(out)};im.onerror=()=>res(d);im.src=d})}
+function sigInstall(){if(sigInstall.done||!TEAM.on||!TEAM.admin||!TEAM.fs)return;sigInstall.done=true;
+  saveImg=async function(k,d){d=d||'';const ancien=S[k]||'';try{d=await sigReduire(d)}catch(e){}if(typeof sigHist==='function'&&ancien&&ancien!==d)await sigHist(k,ancien);if(!d&&ancien&&typeof secMarquer==='function')secMarquer('s.'+k);if(d&&typeof sigHist==='function')sigHist(k,d);S[k]=d;
+    try{await TEAM.fs.doc('config/sig_'+k).set({d,maj:Date.now()});try{await TEAM.fs.doc('config/sigs').set({[k]:''},{merge:true})}catch(e){}sigCacheSet();return true}catch(e){toast(fbErr(e));return false}};
+  ['sig','cachet','sigcachet'].forEach(k=>TEAM.fs.doc('config/sig_'+k).onSnapshot(x=>{if(!x.exists)return;const d=(x.data()||{}).d||'';if(d!==(S[k]||'')){S[k]=d;sigCacheSet();scheduleRender()}},()=>{}))}
+/* fiches Client et Terrain du dossier : enregistrées sur la fiche du chantier, donc modifiables par le gérant seul ; les membres les consultent */
+['formClient','formTerrain'].forEach(fn=>{const o=window[fn];if(typeof o!=='function')return;window[fn]=function(){const r=o.apply(this,arguments);
+  if(typeof TEAM!=='undefined'&&TEAM.on&&!TEAM.admin)setTimeout(()=>{const f=document.querySelector('#frm');if(!f)return;f.querySelectorAll('input,select,textarea').forEach(x=>x.disabled=true);
+    const b=f.querySelector('button[type=submit]');if(b){b.insertAdjacentHTML('beforebegin','<div class="note">👁️ Consultation seulement : seul le gérant modifie ces informations.</div>');b.style.display='none';b.disabled=true;b.type='button'}f.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true);
+    f.querySelectorAll('.delb,[onclick*="onDelete"]').forEach(x=>x.style.display='none')},0);return r}});

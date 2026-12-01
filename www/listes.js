@@ -95,3 +95,29 @@ const EMPPOSTE={v:null};
 {const vp=viewPointage;viewPointage=function(){const E=S.employes,i=E.filter(e=>e.poste==='aucun');if(!i.length)return vp();S.employes=E.filter(e=>e.poste!=='aucun');try{return vp()}finally{S.employes=E}}}
 const stL=document.createElement('style');stL.textContent=`.pww{position:relative;display:block}.pww input{width:100%;padding-right:44px}.pweye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:18px;padding:6px 8px;cursor:pointer;line-height:1}
 .lstb{border:0;background:transparent;color:var(--acc);font-size:12px;padding:0 4px;cursor:pointer;text-decoration:underline}`;document.head.appendChild(stL);
+
+/* ---------- relevé des erreurs (pour comprendre un problème signalé) ---------- */
+function errNote(m){m=String(m||'');if(!m||/ResizeObserver|Script error|Failed to load resource|ERR_/.test(m))return;
+  try{const L=JSON.parse(localStorage.getItem('ge_errs')||'[]');L.unshift({t:Date.now(),m:m.slice(0,300),v:(typeof ui!=='undefined'&&ui.view)||''});localStorage.setItem('ge_errs',JSON.stringify(L.slice(0,20)))}catch(_){}
+  try{toast('⚠️ Problème : '+m.slice(0,140))}catch(_){}}
+window.addEventListener('error',e=>errNote(e.message));
+window.addEventListener('unhandledrejection',e=>{const r=e.reason;errNote((r&&(r.message||r.code))||String(r))});
+function voirDiag(){let L=[];try{L=JSON.parse(localStorage.getItem('ge_errs')||'[]')}catch(_){}
+  const qui=typeof TEAM!=='undefined'&&TEAM.on?(TEAM.admin?'Gérant (mode équipe)':'Membre : '+((TEAM.me||{}).nom||'')):(typeof mode!=='undefined'&&mode==='db'?'Claude':'Données de cet appareil (sans compte)');
+  const t=`Version ${typeof APP_VERSION!=='undefined'?APP_VERSION:'?'} · ${qui} · ${navigator.userAgent.slice(0,80)}\n`+(L.length?L.map(x=>`${new Date(x.t).toLocaleString('fr-FR')} [${x.v}] ${x.m}`).join('\n'):'Aucune erreur relevée.');
+  $('#modalRoot').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeForm()"><div class="modal"><h2>🩺 Diagnostic</h2><div class="sm mute" style="margin-bottom:8px">Envoie une capture de cet écran si quelque chose ne marche pas.</div>
+    <pre class="notr" style="white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;border-radius:10px;max-height:50vh;overflow:auto">${esc(t)}</pre>
+    <div class="row" style="gap:6px"><button class="btn sec" style="flex:1" onclick="copier(${esc(JSON.stringify(t))})">📋 Copier</button><button class="btn ghost" onclick="localStorage.removeItem('ge_errs');closeForm()">Effacer</button></div>
+    <button class="btn block" style="margin-top:8px" onclick="closeForm()">Fermer</button></div></div>`}
+document.addEventListener('DOMContentLoaded',()=>{const mi=menuItems;menuItems=function(){const T=mi(),a=T.find(x=>x[0]==='Assistance');(a?a[1]:T[T.length-1][1]).push({ic:'🩺',l:'Diagnostic',f:'voirDiag()'});return T}});
+
+/* ---------- écran du téléphone : ne jamais passer sous les barres du système, ne jamais dépasser à droite ---------- */
+function ecranAjuster(){try{const nat=typeof isNative==='function'&&isNative();if(!nat)return;
+  const sousBarres=Math.abs(window.innerHeight-screen.height)<6||Math.abs(window.innerHeight*devicePixelRatio-screen.height*devicePixelRatio)<6;
+  document.documentElement.classList.toggle('e2e',sousBarres)}catch(e){}}
+window.addEventListener('resize',ecranAjuster);document.addEventListener('DOMContentLoaded',ecranAjuster);setTimeout(ecranAjuster,500);
+{const st=document.createElement('style');st.textContent=`html,body{max-width:100%;overflow-x:hidden}html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.modal{max-width:min(540px,100vw)!important}.modal *{max-width:100%}.modal .drr,.modal .drr *{max-width:none}
+html.e2e header,html.e2e .top,html.e2e #hdr{padding-top:max(env(safe-area-inset-top,0px),28px)}
+html.e2e .modal{padding-bottom:calc(22px + max(env(safe-area-inset-bottom,0px),56px));max-height:calc(92vh - 28px)}html.e2e .bnav{padding-bottom:max(env(safe-area-inset-bottom,0px),48px)}
+html.e2e .drw{padding-top:28px;padding-bottom:56px}html.e2e .fab{bottom:calc(84px + 48px)}`;document.head.appendChild(st)}

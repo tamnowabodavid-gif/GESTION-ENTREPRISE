@@ -83,3 +83,24 @@ function vitGalerie(bid,i){const b=vitCfg().blocs.find(x=>x.id===bid);if(!b||!(b
 function vgGo(d){if(!VG)return;const n=VG.b.photos.length;VG.i=(VG.i+d+n)%n;const im=$('#vgImg');if(im)im.src=imgU(VG.b.photos[VG.i]);const c=$('#vgN');if(c)c.textContent=`${VG.i+1} / ${n}`;
   document.querySelectorAll('#vgTh img').forEach(t=>t.classList.toggle('on',+t.dataset.k===VG.i));const on=document.querySelector('#vgTh img.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});if(typeof blobFix==='function')blobFix()}
 document.addEventListener('keydown',e=>{if(!VG)return;if(e.key==='ArrowRight')vgGo(1);if(e.key==='ArrowLeft')vgGo(-1);if(e.key==='Escape'){VG=null;closeForm()}});
+
+/* ---------- retrouver les photos déjà envoyées dans le cloud (après une perte de la vitrine) ---------- */
+let RTV={key:'',last:null,L:[]};
+function retrouverBtn(key){if(typeof TEAM==='undefined'||!TEAM.on||!TEAM.admin)return;const w=document.querySelector('#pw_'+key);if(!w)return;const f=w.closest('.f');if(!f||f.querySelector('.rtvb'))return;
+  f.insertAdjacentHTML('beforeend',`<button type="button" class="btn ghost small rtvb" style="margin-top:6px" onclick="photosRetrouver('${key}')">🔎 Retrouver mes photos déjà envoyées</button>`)}
+async function photosRetrouver(key,plus){if(!plus)RTV={key,last:null,L:[]};let q=TEAM.fs.collection('blobs').orderBy('cree','desc');if(RTV.last)q=q.startAfter(RTV.last);
+  let r=document.getElementById('lstRoot');if(!r){r=document.createElement('div');r.id='lstRoot';document.body.appendChild(r)}
+  if(!plus)r.innerHTML=`<div class="modal-bg" style="z-index:1200"><div class="modal"><h2>🔎 Mes photos dans le cloud</h2><div class="sm mute">Chargement…</div></div></div>`;
+  try{const s=await q.limit(9).get();s.docs.forEach(d=>{const x=d.data()||{};if(String(x.type||'').startsWith('image/')){BLOBS[d.id]=x.d;RTV.L.push({id:d.id,type:x.type,cree:x.cree})}});RTV.last=s.docs[s.docs.length-1]||RTV.last;RTV.fin=s.docs.length<9}catch(e){toast(typeof fbErr==='function'?fbErr(e):String(e));return}
+  const pris=(PW[key]||[]).map(p=>p.id);
+  r.innerHTML=`<div class="modal-bg" style="z-index:1200" onclick="if(event.target===this)this.parentNode.innerHTML=''"><div class="modal"><h2>🔎 Mes photos dans le cloud</h2><div class="sm mute" style="margin-bottom:8px">Les photos envoyées dans l'application sont toujours gardées. Touche une photo pour l'ajouter au bloc.</div>
+    <div class="rtvg">${RTV.L.map(p=>`<button type="button" class="rtvi ${pris.includes(p.id)?'on':''}" onclick="rtvPick('${p.id}','${p.type}',this)" style="background-image:url('${BLOBS[p.id]}')"><span>${p.cree?new Date(p.cree).toLocaleDateString('fr-FR'):''}</span></button>`).join('')||'<div class="sm mute">Aucune photo trouvée.</div>'}</div>
+    ${RTV.fin?'':`<button class="btn sec block" style="margin-top:8px" onclick="photosRetrouver('${key}',true)">Voir plus de photos</button>`}
+    <button class="btn block" style="margin-top:8px" onclick="document.getElementById('lstRoot').innerHTML=''">Terminé</button></div></div>`}
+function rtvPick(id,type,el){const k=RTV.key,L=PW[k]||(PW[k]=[]),i=L.findIndex(p=>p.id===id);if(i>=0){L.splice(i,1);el.classList.remove('on')}else{L.push({id,type});el.classList.add('on')}
+  const b=document.getElementById('pw_'+k);if(b)b.innerHTML=thumbsHtml(k,true)}
+{const fb=formVitBloc;formVitBloc=function(id){fb(id);retrouverBtn('vitB')}}
+{const fc=formVitCouv;formVitCouv=function(){fc();retrouverBtn('vitCov')}}
+{const st=document.createElement('style');st.textContent=`.rtvg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.rtvi{aspect-ratio:1;border:2px solid transparent;border-radius:10px;background-size:cover;background-position:center;position:relative;cursor:pointer;padding:0}
+.rtvi.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.rtvi.on::after{content:'✓';position:absolute;top:4px;right:6px;background:var(--acc);color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;font-weight:700}
+.rtvi span{position:absolute;left:0;right:0;bottom:0;font-size:10px;background:rgba(0,0,0,.45);color:#fff;border-radius:0 0 8px 8px}`;document.head.appendChild(st)}

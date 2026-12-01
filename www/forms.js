@@ -26,7 +26,7 @@ function openForm({title,fields,values={},onSave,onDelete,onInput,extra='',colle
   frm.onsubmit=async ev=>{ev.preventDefault();if(pwBusy){toast("Attends la fin de l'envoi des photos…");return}const o=read();if(collect)Object.assign(o,collect(frm));
     for(const f of fields)if(f.req&&!o[f.k]){toast('Champ requis : '+f.label);return}
     const b=frm.querySelector('button[type=submit]');b.disabled=true;b.textContent='Enregistrement…';
-    try{closeForm();await onSave(o)}catch(e){console.error(e);toast('Erreur : '+((e&&(e.message||e.code))||e))}};
+    try{closeForm();await onSave(o)}catch(e){console.error(e);const m=(e&&(e.message||e.code))||String(e);toast('Erreur : '+m);if(typeof errNote==='function')errNote('« '+title+' » non enregistré : '+(typeof fbErr==='function'&&e&&e.code?fbErr(e)+' ('+e.code+')':m))}};
   if(onDelete){const bd=$('#btnDel');bd.onclick=async()=>{if(!bd.dataset.c){bd.dataset.c=1;bd.textContent='Toucher encore pour confirmer la suppression';return}closeForm();try{await onDelete()}catch(e){}}}
 }
 function closeForm(){$('#modalRoot').innerHTML=''}
@@ -127,7 +127,7 @@ function formRecu(id){
 }
 let logoTmp=null;
 function formReglages(){
-  const E=ent();logoTmp=E.logo||'';IMG.sig=S.sig;IMG.cachet=S.cachet;IMG.sigcachet=S.sigcachet||'';
+  const E=ent();logoTmp=E.logo||'';IMG.sig=S.sig;IMG.cachet=S.cachet;IMG.sigcachet=S.sigcachet||'';Object.assign(IMG0,{sig:IMG.sig||'',cachet:IMG.cachet||'',sigcachet:IMG.sigcachet});
   openForm({title:'Mon entreprise & réglages',values:{...E,tauxCAD:S.config.tauxCAD,couleur:E.couleur||'#e2711d'},
     fields:[{type:'html',html:dataBlock()},{type:'html',html:`<div class="f"><span class="lbl">Logo</span><div class="row"><div class="logoprev" id="logoPrev">${logoTmp?`<img src="${logoTmp}" alt="">`:'Aucun'}</div>
       <label class="btn sec small upl">Choisir une image<input type="file" accept="image/*" onchange="chargerLogo(this)"></label>${logoTmp?`<button type="button" class="btn ghost small" onclick="logoTmp='';$('#logoPrev').innerHTML='Aucun'">Retirer</button>`:''}</div></div>`},
@@ -139,14 +139,14 @@ function formReglages(){
       {type:'html',html:sigBlock()},{k:'couleur',label:'Couleur des documents',type:'color'},
       {k:'tauxCAD',label:'Taux de change : 1 $ CA = ? FCFA',type:'number'}],
     extra:`<button type="button" class="btn sec block" style="margin-bottom:12px" onclick="closeForm();go('regles')">📐 Règles de calcul (dosages, ratios, aciers par sol…)</button>`,
-    onSave:async o=>{const tx=num(o.tauxCAD)||409;delete o.tauxCAD;if(IMG.sig!==S.sig||IMG.cachet!==S.cachet)saveSigs();await saveConfig({tauxCAD:tx,entreprise:{...o,logo:logoTmp,apkRepo:(($('#apkRepo')||{}).value||'').trim()}});toast('Entreprise enregistrée')}});
+    onSave:async o=>{const tx=num(o.tauxCAD)||409;delete o.tauxCAD;if(['sig','cachet','sigcachet'].some(k=>(IMG[k]||'')!==(IMG0[k]||'')))saveSigs();await saveConfig({tauxCAD:tx,entreprise:{...ent(),...o,logo:logoTmp,apkRepo:(($('#apkRepo')||{}).value||'').trim()}});toast('Entreprise enregistrée')}});
 }
 async function chargerLogo(input){const f=input.files[0];if(!f)return;
   try{let r=await compressImage(f,500,0.92,'image/png');if(r.dataUrl.length>180000)r=await compressImage(f,400,0.85,'image/jpeg');logoTmp=r.dataUrl;$('#logoPrev').innerHTML=`<img src="${logoTmp}" alt="">`}
   catch(e){toast('Image illisible')}}
 
 /* ----- signature et cachet ----- */
-const IMG={sig:'',cachet:''};
+const IMG={sig:'',cachet:''},IMG0={sig:'',cachet:'',sigcachet:''};
 function sigBlock(){const one=(k,lab)=>`<div class="sigc"><span class="sm">${lab}${S[k]?' <span class="pst ok">✓ enregistré</span>':''}</span><div class="sigprev" id="prev_${k}">${IMG[k]?`<img src="${IMG[k]}" alt="">`:'Aucune'}</div>
   <div class="row"><label class="btn sec small upl">Choisir<input type="file" accept="image/*" onchange="chargerSig('${k}',this)"></label><button type="button" class="btn ghost small" onclick="IMG['${k}']='';$('#prev_${k}').innerHTML='Aucune'">Retirer</button></div></div>`;
   return `<div class="f"><span class="lbl">Signature et cachet de l'entreprise</span><div class="sigrow">${one('sig','Ma signature')}${one('cachet','Cachet')}${one('sigcachet','Signature avec cachet')}</div>
@@ -169,7 +169,8 @@ async function detourer(file,max){
   const cw=x1-x0+1,chh=y1-y0+1,s2=Math.min(1,max/Math.max(cw,chh));const out=document.createElement('canvas');out.width=Math.round(cw*s2);out.height=Math.round(chh*s2);
   out.getContext('2d').drawImage(cv,x0,y0,cw,chh,0,0,out.width,out.height);return out.toDataURL('image/png')}
 
-async function saveSigs(){const r=[];for(const k of ['sig','cachet','sigcachet'])if((IMG[k]||'')!==(S[k]||''))r.push(await saveImg(k,IMG[k]));if(r.length&&r.every(Boolean))toast('✅ Signature et cachet enregistrés dans l\'application');return r.every(Boolean)}
-function formSig(apres){IMG.sig=S.sig;IMG.cachet=S.cachet;IMG.sigcachet=S.sigcachet||'';
+/* seules les images que la personne a changées dans ce formulaire sont enregistrées (jamais d'effacement par une image pas encore chargée) */
+async function saveSigs(){const r=[];for(const k of ['sig','cachet','sigcachet'])if((IMG[k]||'')!==(IMG0[k]||'')&&(IMG[k]||'')!==(S[k]||''))r.push(await saveImg(k,IMG[k]));if(r.length&&r.every(Boolean))toast('✅ Signature et cachet enregistrés dans l\'application');return r.every(Boolean)}
+function formSig(apres){IMG.sig=S.sig;IMG.cachet=S.cachet;IMG.sigcachet=S.sigcachet||'';Object.assign(IMG0,{sig:IMG.sig||'',cachet:IMG.cachet||'',sigcachet:IMG.sigcachet});
   openForm({title:'Ma signature et mon cachet',fields:[{type:'html',html:sigBlock()}],submit:'Enregistrer',
     onSave:async()=>{if(!IMG.sig&&!IMG.cachet&&!IMG.sigcachet){toast('Choisis au moins une image.');return}if(await saveSigs()&&apres)setTimeout(apres,200)}})}

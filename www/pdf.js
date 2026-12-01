@@ -43,7 +43,7 @@ function sigImgs(doc,x,y,w,h){const add=(src,X,Y,mw,mh)=>{if(!src)return;try{con
 async function signerEtCacheter(fn){if(!S.sig&&!S.cachet){toast('Enregistre ta signature et ton cachet une seule fois : ils seront réutilisés automatiquement.');formSig(()=>signerEtCacheter(fn));return}
   SIGN=true;try{await fn()}finally{SIGN=false}}
 function signatures(doc,y,gauche,droite){y=ensure(doc,y,32);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(T(gauche),20,y);doc.text(T(droite),130,y);
-  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(110,115,125);doc.text('Date, signature',20,y+4);doc.text('Date, signature et cachet',130,y+4);doc.setTextColor(30,35,43);
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(110,115,125);doc.text('Date, signature',20,y+4);doc.text(NOCACHET?'Date, signature':'Date, signature et cachet',130,y+4);doc.setTextColor(30,35,43);
   doc.setDrawColor(200,194,184);doc.rect(18,y+6,72,22);doc.rect(128,y+6,68,22);
   if(SIGN){sigImgs(doc,128,y+6,68,22);doc.setFontSize(7.5);doc.setTextColor(110,115,125);doc.text('Le '+dfr(today()),131,y+27);doc.setTextColor(30,35,43)}return y+32}
 const clientLines=ch=>[ch.client||'Client',ch.clientAdresse,ch.clientTel&&'Tél. '+ch.clientTel].filter(Boolean);
