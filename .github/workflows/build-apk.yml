@@ -30,6 +30,12 @@ jobs:
         run: |
           cp node_modules/firebase/firebase-app-compat.js node_modules/firebase/firebase-auth-compat.js node_modules/firebase/firebase-firestore-compat.js www/lib/
           npx esbuild fb-entry.js --bundle --format=iife --global-name=FBM --minify --outfile=www/lib/firebase-mod.js
+      - name: Paquet de mise à jour à chaud (interface seule)
+        id: z
+        run: |
+          N=$(grep -oP "const NATIF=\K[0-9]+" www/native.js || echo 1)
+          echo "natif=$N" >> "$GITHUB_OUTPUT"
+          (cd www && zip -qr "../GESTION-ENTREPRISE-${{ steps.v.outputs.version }}-www.zip" .)
       - name: Préparer le projet Android
         run: |
           rm -rf android
@@ -63,5 +69,8 @@ jobs:
         with:
           tag_name: v${{ steps.v.outputs.version }}
           name: GESTION D'ENTREPRISE ${{ steps.v.outputs.version }}
-          files: GESTION-ENTREPRISE-*.apk
+          files: |
+            GESTION-ENTREPRISE-*.apk
+            GESTION-ENTREPRISE-*-www.zip
+          body: natif:${{ steps.z.outputs.natif }}
           make_latest: true

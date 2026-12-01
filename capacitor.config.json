@@ -5,6 +5,14 @@
   "android": {
     "allowMixedContent": false,
     "backgroundColor": "#1e232b",
-    "useLegacyBridge": true
+    "useLegacyBridge": true,
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "appReadyTimeout": 15000,
+      "resetWhenUpdate": true
+    }
   }
 }
